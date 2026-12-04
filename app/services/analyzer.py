@@ -4,6 +4,7 @@ Alur: kirim klip + prompt v1 -> minta JSON -> validasi -> EditingConcept.
 Jika langkah mana pun gagal (key kosong, kuota habis, JSON rusak, dll)
 -> pakai build_fallback_concept.
 """
+import time
 import os
 import time
 import base64
@@ -26,7 +27,7 @@ from app.services.fallback import build_fallback_concept
 
 log = logging.getLogger("analyzer")
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 TRANSITIONS = {"fade", "cut", "slide"}
 MIME_TYPES = {
     ".mp4": "video/mp4",
@@ -77,6 +78,7 @@ Aturan:
 6. transition salah satu dari: "fade", "cut", "slide".
 7. script: naskah voice-over bahasa Indonesia yang santai dan akrab untuk mahasiswa, sesuai gaya video dan panjang total video. Hanya sebut hal yang terlihat di video atau tertulis di deskripsi. Jangan mengarang bahan, harga, promo, atau klaim lain.
 8. caption: caption {p.platform} dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
+9. Jangan menyebut nama kampus, tempat, atau merek yang tidak ada di data di atas.
 
 Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis:
 {{
@@ -99,9 +101,9 @@ def _resolve(file_key: str) -> Path:
 def _load_clips(req: AnalyzeRequest) -> list[tuple[str, Path]]:
     items = [(c.clip_id, _resolve(c.file_key)) for c in req.clips]
     total_mb = sum(p.stat().st_size for _, p in items) / (1024 * 1024)
-    if total_mb > config.MAX_INLINE_MB:
+    if total_mb > config.MAX_VIDEO_MB:
         raise ValueError(
-            f"Total video {total_mb:.1f} MB melebihi batas {config.MAX_INLINE_MB:g} MB"
+            f"Total video {total_mb:.1f} MB melebihi batas {config.MAX_VIDEO_MB:g} MB"
         )
     return items
 
@@ -147,6 +149,19 @@ def _call_with_retry(client, parts: list[dict]) -> str:
         log.warning("Pindah dari model %s", model)
     raise last_exc  # type: ignore[misc]
 
+def _upload_and_wait(client, path: Path, mime: str):
+    """Unggah ke File API Gemini lalu tunggu sampai ACTIVE."""
+    f = client.files.upload(file=str(path), config={"mime_type": mime})
+    deadline = time.time() + 180
+    while not f.state or f.state.name != "ACTIVE":
+        if f.state and f.state.name == "FAILED":
+            raise RuntimeError(f"Gemini gagal memproses video {path.name}")
+        if time.time() > deadline:
+            raise TimeoutError(f"Pemrosesan video {path.name} terlalu lama")
+        time.sleep(3)
+        f = client.files.get(name=f.name)
+    return f
+
 # ---------- Gemini ----------
 def _ask_gemini(prompt: str, items: list[tuple[str, Path]]) -> str:
     cache = _cache_path(prompt, items)
@@ -157,23 +172,31 @@ def _ask_gemini(prompt: str, items: list[tuple[str, Path]]) -> str:
     from google import genai  # impor di sini supaya tes tanpa Gemini tetap ringan
 
     client = genai.Client(api_key=config.GEMINI_API_KEY)
+    total_mb = sum(p.stat().st_size for _, p in items) / (1024 * 1024)
+    use_files = total_mb > config.MAX_INLINE_MB
+    if use_files:
+        log.info("Total video %.1f MB: pakai File API", total_mb)
+
     parts: list[dict] = []
     for clip_id, path in items:
         mime = MIME_TYPES.get(path.suffix.lower(), "video/mp4")
         parts.append({"type": "text", "text": f'Klip dengan clipId "{clip_id}":'})
-        parts.append(
-            {
-                "type": "video",
-                "data": base64.b64encode(path.read_bytes()).decode("utf-8"),
-                "mime_type": mime,
-            }
-        )
+        if use_files:
+            f = _upload_and_wait(client, path, mime)
+            parts.append({"type": "video", "uri": f.uri, "mime_type": mime})
+        else:
+            parts.append(
+                {
+                    "type": "video",
+                    "data": base64.b64encode(path.read_bytes()).decode("utf-8"),
+                    "mime_type": mime,
+                }
+            )
     parts.append({"type": "text", "text": prompt})  # teks setelah video
 
     text = _call_with_retry(client, parts)
     if not text:
         raise ValueError("Gemini tidak mengembalikan teks")
-
     return text
 
 
