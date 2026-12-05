@@ -1,4 +1,4 @@
-"""Klasifikasi jenis konten. Model dilatih oleh scripts/train_classifier.py."""
+﻿"""Klasifikasi jenis konten. Model dilatih oleh scripts/train_classifier.py."""
 import logging
 from functools import lru_cache
 from pathlib import Path
@@ -8,7 +8,7 @@ from app.schemas import ClassifyResponse
 log = logging.getLogger("classifier")
 
 MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "classifier.joblib"
-DEFAULT_LABEL = "promosi_menu"
+DEFAULT_LABEL = "menu_produk"
 
 
 @lru_cache(maxsize=1)

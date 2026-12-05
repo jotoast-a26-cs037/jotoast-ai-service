@@ -1,4 +1,4 @@
-from app.services.classifier import classify_text
+﻿from app.services.classifier import classify_text
 
 
 def test_bentuk_hasil():
@@ -9,5 +9,5 @@ def test_bentuk_hasil():
 
 def test_teks_kosong():
     res = classify_text("   ")
-    assert res.label == "promosi_menu"
+    assert res.label == "menu_produk"
     assert res.confidence == 0.0

@@ -1,153 +1,107 @@
 {
-  "jumlah_data": 84,
-  "sumber_data": {
-    "seed_sintetis": 84
+  "jumlah_data_asli": 38,
+  "jumlah_data_sintetis": 60,
+  "per_kelas_asli": {
+    "info_operasional": 11,
+    "menu_produk": 12,
+    "momen_ajakan": 9,
+    "promo": 6
   },
-  "per_kelas": {
-    "promosi_menu": 12,
-    "promo_diskon": 12,
-    "produk_baru": 12,
-    "proses_dapur": 12,
-    "testimoni": 12,
-    "edukasi_tips": 12,
-    "event_momen": 12
-  },
-  "evaluasi": "validasi silang stratified 5-fold",
+  "evaluasi": "validasi silang stratified 5-fold x5 ulangan, hanya pada caption asli; data sintetis hanya dipakai melatih",
   "f1_macro": {
-    "logistic_regression": 0.4495,
-    "naive_bayes": 0.4206
+    "logistic_regression+seed": {
+      "f1_macro_rata2": 0.8036,
+      "f1_macro_min": 0.765,
+      "f1_macro_maks": 0.8412
+    },
+    "logistic_regression (hanya data asli)": {
+      "f1_macro_rata2": 0.5702,
+      "f1_macro_min": 0.4727,
+      "f1_macro_maks": 0.6739
+    },
+    "naive_bayes+seed": {
+      "f1_macro_rata2": 0.7651,
+      "f1_macro_min": 0.7534,
+      "f1_macro_maks": 0.7826
+    },
+    "naive_bayes (hanya data asli)": {
+      "f1_macro_rata2": 0.6814,
+      "f1_macro_min": 0.538,
+      "f1_macro_maks": 0.762
+    }
   },
   "model_terpilih": "logistic_regression",
   "laporan_per_kelas": {
-    "edukasi_tips": {
-      "precision": 0.375,
-      "recall": 0.25,
-      "f1-score": 0.3,
+    "info_operasional": {
+      "precision": 0.8461538461538461,
+      "recall": 1.0,
+      "f1-score": 0.9166666666666666,
+      "support": 11.0
+    },
+    "menu_produk": {
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8333333333333334,
       "support": 12.0
     },
-    "event_momen": {
-      "precision": 0.6363636363636364,
-      "recall": 0.5833333333333334,
-      "f1-score": 0.6086956521739131,
-      "support": 12.0
-    },
-    "produk_baru": {
-      "precision": 0.7272727272727273,
+    "momen_ajakan": {
+      "precision": 0.75,
       "recall": 0.6666666666666666,
-      "f1-score": 0.6956521739130435,
-      "support": 12.0
+      "f1-score": 0.7058823529411765,
+      "support": 9.0
     },
-    "promo_diskon": {
-      "precision": 0.5,
-      "recall": 0.6666666666666666,
-      "f1-score": 0.5714285714285714,
-      "support": 12.0
+    "promo": {
+      "precision": 1.0,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.9090909090909091,
+      "support": 6.0
     },
-    "promosi_menu": {
-      "precision": 0.22727272727272727,
-      "recall": 0.4166666666666667,
-      "f1-score": 0.29411764705882354,
-      "support": 12.0
-    },
-    "proses_dapur": {
-      "precision": 0.3333333333333333,
-      "recall": 0.16666666666666666,
-      "f1-score": 0.2222222222222222,
-      "support": 12.0
-    },
-    "testimoni": {
-      "precision": 0.5,
-      "recall": 0.4166666666666667,
-      "f1-score": 0.45454545454545453,
-      "support": 12.0
-    },
-    "accuracy": 0.4523809523809524,
+    "accuracy": 0.8421052631578947,
     "macro avg": {
-      "precision": 0.47132034632034625,
-      "recall": 0.4523809523809523,
-      "f1-score": 0.4495231030488612,
-      "support": 84.0
+      "precision": 0.8573717948717949,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8412433155080214,
+      "support": 38.0
     },
     "weighted avg": {
-      "precision": 0.47132034632034636,
-      "recall": 0.4523809523809524,
-      "f1-score": 0.4495231030488611,
-      "support": 84.0
+      "precision": 0.8436234817813765,
+      "recall": 0.8421052631578947,
+      "f1-score": 0.8392321043249836,
+      "support": 38.0
     }
   },
   "urutan_label": [
-    "edukasi_tips",
-    "event_momen",
-    "produk_baru",
-    "promo_diskon",
-    "promosi_menu",
-    "proses_dapur",
-    "testimoni"
+    "info_operasional",
+    "menu_produk",
+    "momen_ajakan",
+    "promo"
   ],
   "confusion_matrix": [
     [
-      3,
+      11,
       0,
-      1,
-      2,
-      4,
-      2,
+      0,
       0
     ],
     [
       0,
-      7,
-      0,
+      10,
       2,
-      1,
-      1,
-      1
+      0
     ],
     [
-      0,
+      1,
       2,
-      8,
-      0,
-      1,
-      0,
-      1
-    ],
-    [
-      0,
-      1,
-      0,
-      8,
-      3,
-      0,
+      6,
       0
     ],
     [
       1,
       0,
-      0,
-      3,
-      5,
-      1,
-      2
-    ],
-    [
-      3,
-      1,
-      1,
-      0,
-      4,
-      2,
-      1
-    ],
-    [
-      1,
-      0,
-      1,
-      1,
-      4,
       0,
       5
     ]
   ],
-  "versi_sklearn": "1.7.2"
+  "versi_sklearn": "1.7.2",
+  "catatan": "Jumlah data asli kecil, skor tidak stabil antar pembagian data."
 }

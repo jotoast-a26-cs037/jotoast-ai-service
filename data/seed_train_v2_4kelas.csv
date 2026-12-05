@@ -1,0 +1,61 @@
+text,label,source
+"Toast Tawar Sausage and Cheese cuma Rp12.000, isiannya penuh dan gurih!",menu_produk,seed_sintetis
+"Beef and Cheese toast tawar Rp10.000, kejunya lumer di setiap gigitan",menu_produk,seed_sintetis
+"Toast Pandan Matcha Crunchy Rp8.000, wangi pandan ketemu matcha, renyah banget",menu_produk,seed_sintetis
+"Tiramisu Crunchy toast coklat Rp9.000, manis, renyah, bikin nagih",menu_produk,seed_sintetis
+"Chocolate Crunchy toast tawar 8 ribu aja, cocok buat ngemil sore",menu_produk,seed_sintetis
+"Rice Bowl Chicken Pop Lada Hitam Rp10.000, porsinya pas buat makan siang",menu_produk,seed_sintetis
+"Rice Bowl Mix sambal korek Rp17.000, pedasnya nampol, nasinya banyak",menu_produk,seed_sintetis
+"Chicken Pop with Egg lada hitam Rp13.000, ayam crispy plus telur, kenyang!",menu_produk,seed_sintetis
+"Beef Slice with Egg Rp14.000, dagingnya empuk, bumbu lada hitamnya mantap",menu_produk,seed_sintetis
+"Coffee Caramel Rp12.000, manis pas, temenin nugas sampai malem",menu_produk,seed_sintetis
+"Coffee Hazelnut Jotoast, aromanya bikin semangat lagi",menu_produk,seed_sintetis
+"Coffee Milk Rp10.000, kopi susu yang ramah di kantong",menu_produk,seed_sintetis
+"Toast Original cuma Rp6.000, simpel tapi enak",menu_produk,seed_sintetis
+Mau lebih puas? Tambah topping keju cuma Rp2.000,menu_produk,seed_sintetis
+"Menu baru! Coffee Butterscotch sudah bisa diorder, yuk cobain",menu_produk,seed_sintetis
+Promo hari ini beli 2 toast gratis 1 toast original!,promo,seed_sintetis
+"Beli rice bowl minimal Rp15.000 gratis 1 gelas minuman, berlaku kelipatan",promo,seed_sintetis
+"Diskon 20% khusus mahasiswa, tunjukkan KTM ke kasir",promo,seed_sintetis
+"Promo akhir bulan, toast mulai 6 ribuan aja",promo,seed_sintetis
+Gratis topping keju untuk 10 pembeli pertama hari ini,promo,seed_sintetis
+"Beli 2 Coffee Caramel gratis 1 toast, buruan sebelum kehabisan",promo,seed_sintetis
+Bonus 1 cup coffee untuk pembelian minimal Rp25.000,promo,seed_sintetis
+"Promo spesial hari ini tanpa minimal order, jangan sampai kelewatan",promo,seed_sintetis
+Hari terakhir promo! Yuk habiskan sebelum berakhir,promo,seed_sintetis
+Paket hemat rice bowl + coffee milk cuma Rp20.000,promo,seed_sintetis
+"Follow IG Jotoast dan tunjukkan ke kasir, dapat potongan harga",promo,seed_sintetis
+Gratis 1 toast original tiap beli Rice Bowl Mix,promo,seed_sintetis
+"Promo bukber, bawa 5 teman dapat diskon spesial",promo,seed_sintetis
+"Diskon gajian, semua coffee potong Rp2.000",promo,seed_sintetis
+"Jumat berkah, 10 pembeli pertama gratis topping",promo,seed_sintetis
+"Jotoast buka setiap hari jam 10.00 - 22.00, ditunggu kedatangannya",info_operasional,seed_sintetis
+"Lokasi kami di Jl. Raya Telang, Barat Medan Cafe",info_operasional,seed_sintetis
+"Pesan lewat WhatsApp 0896-7575-5295, bisa diambil langsung",info_operasional,seed_sintetis
+"Info libur: Jotoast tutup sementara tanggal 20-22, buka lagi tanggal 23",info_operasional,seed_sintetis
+"Jotoast sudah buka kembali hari ini, yuk mampir",info_operasional,seed_sintetis
+"Bisa makan dan minum di tempat, ada free wifi",info_operasional,seed_sintetis
+"Info loker! Jotoast cari karyawan baru, chat WA kami",info_operasional,seed_sintetis
+"Jam buka selama Ramadhan berubah, mulai pukul 16.00 sampai 23.00",info_operasional,seed_sintetis
+"Hari ini kami tutup lebih awal, terima kasih sudah mampir",info_operasional,seed_sintetis
+"Terima pesanan untuk acara dan pesanan banyak, hubungi WhatsApp kami",info_operasional,seed_sintetis
+"Alamat Jotoast belum berubah, tetap di Jl. Raya Telang",info_operasional,seed_sintetis
+Pesanan bisa diambil langsung di outlet tanpa antri lama,info_operasional,seed_sintetis
+"Pengumuman: besok Jotoast libur, kembali buka lusa",info_operasional,seed_sintetis
+"Cari Jotoast di Maps ya, lokasinya Barat Medan Cafe",info_operasional,seed_sintetis
+"Kami buka lagi minggu ini, harga masih sama seperti sebelumnya",info_operasional,seed_sintetis
+Rasanya JO TOAST Banget di Mulut!,momen_ajakan,seed_sintetis
+"Selamat hari raya Idul Fitri, mohon maaf lahir dan batin",momen_ajakan,seed_sintetis
+"Nongkrong santai sambil ngejotoast bareng temen, yukk",momen_ajakan,seed_sintetis
+"Jangan lupa mampir ya, kami tunggu kedatanganmu",momen_ajakan,seed_sintetis
+"Datang karena kenyang, pulang karena senang",momen_ajakan,seed_sintetis
+Bukber sama genk? Jangan lupa ngejotoast bareng,momen_ajakan,seed_sintetis
+Weekend enaknya ngapain? Mampir ke Jotoast aja,momen_ajakan,seed_sintetis
+Lagi nugas bareng temen? Ajak mereka ke sini,momen_ajakan,seed_sintetis
+Semangat UAS buat semua mahasiswa! Kami doakan nilainya bagus,momen_ajakan,seed_sintetis
+Tag temen yang suka ngajak nongkrong tapi selalu telat,momen_ajakan,seed_sintetis
+Selamat tahun baru! Semoga tahun ini penuh cerita seru,momen_ajakan,seed_sintetis
+"Marhaban Ya Ramadhan, selamat menunaikan ibadah puasa",momen_ajakan,seed_sintetis
+Kamu tim sarapan atau tim makan malam? Cerita di komentar,momen_ajakan,seed_sintetis
+"Hari Senin berat, ditemenin yang enak biar semangat",momen_ajakan,seed_sintetis
+Terima kasih sudah jadi bagian cerita Jotoast,momen_ajakan,seed_sintetis
