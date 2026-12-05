@@ -1,0 +1,85 @@
+text,label,source
+Lapar siang? Rice Bowl Chicken Pop Lada Hitam siap nemenin kamu,promosi_menu,seed_sintetis
+"Toast Beef and Cheese, kejunya lumer di setiap gigitan",promosi_menu,seed_sintetis
+Chicken Pop Korek buat kamu pencinta pedas,promosi_menu,seed_sintetis
+Sarapan praktis pakai toast sosis keju dari Jo Toast,promosi_menu,seed_sintetis
+"Nasi hangat plus chicken pop renyah, kenyang dan nikmat",promosi_menu,seed_sintetis
+Ngopi sore paling pas ditemani roti bakar hangat,promosi_menu,seed_sintetis
+"Yuk mampir, cobain rice bowl favorit mahasiswa",promosi_menu,seed_sintetis
+"Roti panggang garing di luar lembut di dalam, pesan sekarang",promosi_menu,seed_sintetis
+Menu andalan kami masih juara: chicken pop lada hitam,promosi_menu,seed_sintetis
+Perut keroncongan? Pesan toast gurih Jo Toast aja,promosi_menu,seed_sintetis
+"Kopi susu dingin, teman nugas paling setia",promosi_menu,seed_sintetis
+Rice bowl porsi pas untuk makan malam kamu,promosi_menu,seed_sintetis
+Diskon 20 persen semua toast khusus hari Sabtu,promo_diskon,seed_sintetis
+Beli 2 rice bowl gratis 1 es kopi,promo_diskon,seed_sintetis
+"Promo akhir pekan, hemat sampai lima ribu rupiah",promo_diskon,seed_sintetis
+Potongan harga untuk mahasiswa yang menunjukkan KTM,promo_diskon,seed_sintetis
+Paket hemat toast plus kopi cuma sampai Minggu,promo_diskon,seed_sintetis
+Buy one get one coffee jam 2 sampai 4 sore,promo_diskon,seed_sintetis
+"Flash sale chicken pop, buruan sebelum kehabisan",promo_diskon,seed_sintetis
+Gratis topping keju untuk pembelian hari ini,promo_diskon,seed_sintetis
+Cashback bayar pakai QRIS selama promo berlangsung,promo_diskon,seed_sintetis
+"Tanggal gajian, ada harga spesial buat kamu",promo_diskon,seed_sintetis
+Voucher potongan untuk 50 pembeli pertama,promo_diskon,seed_sintetis
+"Promo Jumat berkah, makan kenyang bayar lebih murah",promo_diskon,seed_sintetis
+Menu baru sudah hadir: rice bowl saus matah,produk_baru,seed_sintetis
+"Kenalin varian toast terbaru kami, coklat pisang",produk_baru,seed_sintetis
+"Baru launching hari ini, kopi gula aren",produk_baru,seed_sintetis
+Segera hadir rasa baru yang bikin penasaran,produk_baru,seed_sintetis
+"Pertama kalinya di Jo Toast, topping mozzarella",produk_baru,seed_sintetis
+"New menu alert, chicken pop sambal bawang",produk_baru,seed_sintetis
+Varian anyar sudah bisa dipesan mulai besok,produk_baru,seed_sintetis
+Ada yang baru nih di daftar menu kami,produk_baru,seed_sintetis
+"Resmi dirilis, toast tiramisu edisi perdana",produk_baru,seed_sintetis
+Tebak menu baru kami minggu ini,produk_baru,seed_sintetis
+"Rasa baru telah tiba, jadilah yang pertama mencoba",produk_baru,seed_sintetis
+Kami menambah pilihan minuman baru di etalase,produk_baru,seed_sintetis
+Intip proses memanggang toast di dapur kami,proses_dapur,seed_sintetis
+"Dari penggorengan ke mangkuk, chicken pop digoreng dadakan",proses_dapur,seed_sintetis
+Behind the scene meracik saus lada hitam,proses_dapur,seed_sintetis
+Suara renyah ayam saat diangkat dari minyak panas,proses_dapur,seed_sintetis
+Begini cara kami menyusun rice bowl pesananmu,proses_dapur,seed_sintetis
+Roti dioles mentega lalu dipanggang sampai keemasan,proses_dapur,seed_sintetis
+Persiapan dapur pagi hari sebelum toko buka,proses_dapur,seed_sintetis
+Plating pesanan satu per satu dengan teliti,proses_dapur,seed_sintetis
+Lihat barista kami menyeduh espresso,proses_dapur,seed_sintetis
+Adonan dan bumbu disiapkan segar setiap hari,proses_dapur,seed_sintetis
+Keju dilelehkan langsung di atas pemanggang,proses_dapur,seed_sintetis
+Proses masak dari nol sampai siap disajikan,proses_dapur,seed_sintetis
+"Kata kak Rina, chicken pop-nya bikin nagih",testimoni,seed_sintetis
+Review jujur pelanggan: porsinya banyak dan enak,testimoni,seed_sintetis
+"Makasih ulasan bintang limanya, bikin kami semangat",testimoni,seed_sintetis
+Pelanggan setia kami bilang toastnya paling juara,testimoni,seed_sintetis
+Reaksi mahasiswa pertama kali coba rice bowl kami,testimoni,seed_sintetis
+"Testimoni pembeli: harganya ramah, rasanya mantap",testimoni,seed_sintetis
+Katanya sudah tiga kali repeat order minggu ini,testimoni,seed_sintetis
+Dengar sendiri pendapat mereka setelah mencicipi,testimoni,seed_sintetis
+Kiriman foto dari pelanggan yang puas,testimoni,seed_sintetis
+"Menurut Dimas, kopinya pas dan tidak kemanisan",testimoni,seed_sintetis
+"Banyak yang bilang bakal balik lagi, terima kasih",testimoni,seed_sintetis
+"Mukbang bareng pelanggan, ekspresinya gak bisa bohong",testimoni,seed_sintetis
+Tips menyimpan roti supaya tetap empuk,edukasi_tips,seed_sintetis
+Tahukah kamu beda arabika dan robusta,edukasi_tips,seed_sintetis
+Cara memanaskan ulang chicken pop agar tetap renyah,edukasi_tips,seed_sintetis
+Kenapa sarapan penting sebelum kuliah pagi,edukasi_tips,seed_sintetis
+Fakta menarik tentang lada hitam,edukasi_tips,seed_sintetis
+Begini tips memilih menu kalau budget terbatas,edukasi_tips,seed_sintetis
+Mengenal tingkat kematangan roti panggang,edukasi_tips,seed_sintetis
+"Jangan simpan kopi susu terlalu lama, ini alasannya",edukasi_tips,seed_sintetis
+Trik makan rice bowl supaya bumbunya merata,edukasi_tips,seed_sintetis
+Edukasi singkat: apa itu HPP dalam usaha kuliner,edukasi_tips,seed_sintetis
+Panduan memadukan kopi dengan roti bakar,edukasi_tips,seed_sintetis
+Sudah tahu cara mengatur jam makan saat ujian,edukasi_tips,seed_sintetis
+Selamat Hari Raya Idul Fitri dari keluarga Jo Toast,event_momen,seed_sintetis
+"Dirgahayu Republik Indonesia, merdeka",event_momen,seed_sintetis
+Semangat ujian akhir semester untuk semua mahasiswa,event_momen,seed_sintetis
+"Jo Toast ulang tahun pertama, terima kasih sudah bersama",event_momen,seed_sintetis
+"Selamat tahun baru, semoga rezeki lancar",event_momen,seed_sintetis
+Besok toko libur karena cuti bersama,event_momen,seed_sintetis
+Merayakan wisuda bersama teman kampus,event_momen,seed_sintetis
+"Marhaban ya Ramadan, jam buka kami berubah",event_momen,seed_sintetis
+Selamat Hari Sumpah Pemuda,event_momen,seed_sintetis
+Kami ikut bazar kampus akhir pekan ini,event_momen,seed_sintetis
+Nonton bareng timnas di Jo Toast malam ini,event_momen,seed_sintetis
+Selamat Hari Ibu untuk semua ibu hebat,event_momen,seed_sintetis

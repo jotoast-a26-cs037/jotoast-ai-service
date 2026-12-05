@@ -225,3 +225,5 @@ __marimo__/
 samples/
 
 .cache/
+
+models/classifier.joblib
