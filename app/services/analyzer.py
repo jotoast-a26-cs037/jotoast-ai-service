@@ -92,7 +92,13 @@ Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis:
 # ---------- video ----------
 def _resolve(file_key: str) -> Path:
     # .name mencegah file_key keluar dari folder samples
-    path = Path(config.SAMPLES_DIR) / Path(file_key).name
+    name = Path(file_key).name
+    path = Path(config.SAMPLES_DIR) / name
+    if not path.is_file():
+        # Klip belum ada di folder lokal: ambil dari Supabase Storage (bila aktif)
+        from app.services import storage
+
+        storage.fetch_clip(name, path)
     if not path.is_file():
         raise FileNotFoundError(f"Video tidak ditemukan: {path}")
     return path
