@@ -1,17 +1,16 @@
 """Analisis video dengan Gemini dan penyusunan konsep editing.
 
-Alur: kirim klip + prompt v1 -> minta JSON -> validasi -> EditingConcept.
+Alur: kirim klip + prompt -> minta JSON -> validasi -> EditingConcept.
 Jika langkah mana pun gagal (key kosong, kuota habis, JSON rusak, dll)
 -> pakai build_fallback_concept.
 """
-import time
-import os
-import time
 import base64
 import hashlib
 import json
 import logging
+import os
 import re
+import time
 from pathlib import Path
 
 from app import config
@@ -27,8 +26,9 @@ from app.services.fallback import build_fallback_concept
 
 log = logging.getLogger("analyzer")
 
-PROMPT_VERSION = "v3"
-TRANSITIONS = {"fade", "cut", "slide"}
+PROMPT_VERSION = "v6"
+TRANSITIONS = {"cut", "fade", "slide", "flash"}
+EFFECTS = {"zoom_in", "zoom_out", "punch", "pan", "shake", "none"}
 MIME_TYPES = {
     ".mp4": "video/mp4",
     ".mov": "video/mov",
@@ -39,6 +39,9 @@ MIME_TYPES = {
     ".3gp": "video/3gpp",
 }
 MIN_CLIP_SECONDS = 1.0
+# Potongan yang lebih panjang dari ini dipangkas, supaya ritme video tetap cepat
+# walaupun Gemini mengusulkan potongan panjang.
+MAX_SEGMENT_SECONDS = float(os.getenv("MAX_SEGMENT_SECONDS", "5"))
 
 JOTOAST_KONTEKS = """Tentang Jo Toast:
 - UMKM F&B dekat kampus (Jl. Raya Telang), pelanggan utama mahasiswa. Slogan: "Rasanya JO TOAST Banget di Mulut". Instagram @Jotoast.
@@ -48,16 +51,29 @@ JOTOAST_KONTEKS = """Tentang Jo Toast:
   * Topping keju (Rp2.000).
   * Coffee (Rp10.000-12.000): Caramel, Pandan, Hazelnut, Butterscotch, Milk.
   * Rice bowl (Rp10.000-17.000): Chicken Pop, Chicken Pop with Egg, Beef Slice with Egg, Rice Bowl Mix, dengan saus Lada Hitam atau Sambal Korek.
-- Footage asli berisi persiapan memasak, penyajian, dan hasil akhir. Urutan terbaik biasanya: proses (dipanggang, dilelehkan, dituang) -> penyajian -> close-up hasil akhir yang menggugah selera."""
+- Footage asli berisi persiapan memasak, penyajian, dan hasil akhir."""
 
 
 # ---------- prompt ----------
+def _durations_text(req: AnalyzeRequest) -> str:
+    known = [f'"{c.clip_id}" = {c.duration_seconds:g} detik' for c in req.clips if c.duration_seconds]
+    return ("Durasi klip: " + "; ".join(known) + ".") if known else ""
+
+
 def _build_prompt(req: AnalyzeRequest) -> str:
     p = req.product
     ids = ", ".join(f'"{c.clip_id}"' for c in req.clips)
     extra = f"\nInstruksi tambahan dari pemilik: {req.instruction}" if req.instruction else ""
+    max_total = config.MAX_TOTAL_SECONDS
+    if p.price:
+        price_rule = (
+            f'Harga yang boleh disebut hanya "{p.price}" (dari pemilik), dan hanya di script atau caption. '
+            "Jangan menaruh harga di overlayText, karena lencana harga ditambahkan otomatis oleh sistem."
+        )
+    else:
+        price_rule = "Pemilik tidak memberi harga: jangan menyebut harga atau promo apa pun di overlayText, script, maupun caption."
     return f"""Kamu editor video promosi untuk Jo Toast, UMKM kuliner dekat kampus.
-Tugasmu: menyusun konsep editing video pendek vertikal 9:16 dari klip asli Jo Toast yang diberikan.
+Tugasmu: menyusun konsep editing video pendek vertikal 9:16 (Reels/TikTok) dari klip asli Jo Toast yang diberikan. Video harus cepat, hidup, dan bikin lapar dalam 2 detik pertama.
 
 {JOTOAST_KONTEKS}
 
@@ -69,25 +85,33 @@ Data promosi kali ini:
 - Platform: {p.platform}
 - Gaya video: {p.video_style}{extra}
 
-Aturan:
-1. Pilih bagian terbaik dari tiap klip: yang paling menggugah selera dan relevan dengan produk di atas.
-2. Hanya pakai clipId berikut: {ids}.
-3. startSeconds dan endSeconds dalam detik, sesuai durasi klip yang sebenarnya. Tiap potongan minimal 1 detik.
-4. Total durasi semua potongan maksimal {config.MAX_TOTAL_SECONDS:g} detik.
-5. overlayText: teks pendek (maksimal 6 kata), boleh kosong. Boleh menyebut nama menu atau harga, tetapi hanya yang ada di daftar menu atau deskripsi.
-6. transition salah satu dari: "fade", "cut", "slide".
-7. script: naskah voice-over bahasa Indonesia yang santai dan akrab untuk mahasiswa, sesuai gaya video dan panjang total video. Hanya sebut hal yang terlihat di video atau tertulis di deskripsi. Jangan mengarang bahan, harga, promo, atau klaim lain.
-8. caption: caption {p.platform} dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
-9. Jangan menyebut nama kampus, tempat, atau merek yang tidak ada di data di atas.
+{_durations_text(req)}
 
-Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis:
+Aturan:
+1. Pilih bagian terbaik dari tiap klip: yang paling menggugah selera dan relevan dengan produk di atas. HINDARI bagian yang buram, goyang, gelap, tertutup tangan atau plastik, atau hanya menampilkan sendok mengaduk tanpa makanan yang jelas. Utamakan close-up makanan yang jelas dan menggoda: renyah, saus dituang, uap panas, keju melar, hasil akhir yang rapi.
+2. Hanya pakai clipId berikut: {ids}.
+3. startSeconds dan endSeconds dalam detik, sesuai durasi klip yang sebenarnya. Satu klip BOLEH dipotong beberapa kali (bagian yang berbeda, tidak saling tumpang tindih), dan potongan dari klip berbeda boleh berselang-seling.
+4. RITME CEPAT DAN BERVARIASI, jangan semua potongan sama panjang: potongan pertama (hook) 1,5 sampai 2 detik, potongan tengah 2 sampai 3 detik, lalu semakin cepat menjelang akhir (1,5 sampai 2 detik), dan potongan terakhir (ajakan) 2 sampai 3 detik. Minimal 1,5 detik, jangan lebih dari {MAX_SEGMENT_SECONDS:g} detik. Total durasi semua potongan antara {max(max_total - 8, 10):g} dan {max_total:g} detik, jadi biasanya {max(round(max_total / 3.5), 4)} sampai {max(round(max_total / 2.5), 6)} potongan.
+5. HOOK: potongan PERTAMA harus momen paling menggugah di seluruh klip (keju melar atau meleleh, saus dituang, uap panas, suapan, close-up yang renyah), walaupun momen itu terjadi di bagian akhir klip. Potongan pertama wajib punya overlayText 2-5 kata yang bikin lapar atau penasaran, dan transition "cut".
+6. ALUR: hook -> proses memasak -> penyajian -> close-up hasil akhir. Potongan TERAKHIR berisi ajakan pendek di overlayText (contoh: "Mampir ke Jo Toast").
+7. overlayText: maksimal 5 kata, boleh kosong untuk beberapa potongan, jangan mengulang teks yang sama, jangan berisi harga. Buat singkat, punchy, dan menggugah (2 sampai 4 kata), pakai kata seruan atau kata kerja, misalnya Gurih Parah!, Krispi Banget!, atau Sikat Sekarang!. Tanpa emoji.
+8. effect (gerak kamera) salah satu dari: "zoom_in", "zoom_out", "punch", "pan", "shake", "none". Pakai "punch" untuk hook dan close-up, "zoom_in" untuk proses memasak, "pan" untuk adegan lebar, "zoom_out" untuk penyajian. "shake" maksimal satu kali. Potongan berurutan jangan memakai effect yang sama.
+9. transition (cara potongan itu MASUK) salah satu dari: "cut", "slide", "flash", "fade". Potongan pertama selalu "cut". Pakai "slide" saat pindah adegan atau pindah klip, "flash" untuk momen penekanan (maksimal 2 kali), "fade" jarang saja, sisanya "cut".
+10. script: naskah bahasa Indonesia yang santai, akrab, ceria, dan penuh semangat untuk mahasiswa, seperti teman yang heboh merekomendasikan makanan enak. Pakai kalimat pendek (maksimal 10 kata per kalimat), sesekali seruan, dan buka dengan satu pertanyaan atau pernyataan yang bikin penasaran. Sesuaikan dengan gaya video. PANJANG NASKAH HARUS PAS dengan video: hitung dulu total durasi semua potongan (T detik), lalu tulis script sekitar T x 2,5 kata (kira-kira 55 kata untuk 22 detik, 65 kata untuk 26 detik, 75 kata untuk 30 detik). Jangan kurang dari 2,2 dan jangan lebih dari 2,8 kata per detik. Kalimat pertama adalah hook yang selaras dengan potongan pertama. Hanya sebut hal yang terlihat di video atau tertulis di deskripsi. Jangan mengarang bahan, promo, atau klaim lain.
+11. caption: caption {p.platform} dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
+12. {price_rule}
+13. Jangan menyebut nama kampus, tempat, atau merek yang tidak ada di data di atas.
+
+Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis (ini hanya contoh bentuk, isi sesuai videonya):
 {{
   "clips": [
-    {{"clipId": "...", "startSeconds": 0, "endSeconds": 5, "overlayText": "...", "transition": "fade"}}
+    {{"clipId": "...", "startSeconds": 6, "endSeconds": 9, "overlayText": "Kejunya Melar Banget!", "transition": "cut", "effect": "punch"}},
+    {{"clipId": "...", "startSeconds": 0, "endSeconds": 3, "overlayText": "", "transition": "slide", "effect": "zoom_in"}}
   ],
   "script": "...",
   "caption": "..."
 }}"""
+
 
 # ---------- video ----------
 def _resolve(file_key: str) -> Path:
@@ -123,12 +147,14 @@ def _cache_path(prompt: str, items: list[tuple[str, Path]]) -> Path:
         h.update(f"|{clip_id}|{path.name}|{st.st_size}|{st.st_mtime_ns}".encode())
     return Path(".cache") / "gemini" / f"{h.hexdigest()}.txt"
 
+
 def _save_cache(prompt: str, items: list[tuple[str, Path]], text: str) -> None:
     if not config.GEMINI_CACHE:
         return
     cache = _cache_path(prompt, items)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(text, encoding="utf-8")
+
 
 RETRYABLE = ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "high demand")
 
@@ -155,6 +181,7 @@ def _call_with_retry(client, parts: list[dict]) -> str:
         log.warning("Pindah dari model %s", model)
     raise last_exc  # type: ignore[misc]
 
+
 def _upload_and_wait(client, path: Path, mime: str):
     """Unggah ke File API Gemini lalu tunggu sampai ACTIVE."""
     f = client.files.upload(file=str(path), config={"mime_type": mime})
@@ -167,6 +194,7 @@ def _upload_and_wait(client, path: Path, mime: str):
         time.sleep(3)
         f = client.files.get(name=f.name)
     return f
+
 
 # ---------- Gemini ----------
 def _ask_gemini(prompt: str, items: list[tuple[str, Path]]) -> str:
@@ -220,6 +248,18 @@ def _parse_json(text: str) -> dict:
     return data
 
 
+def _format_price(price: str | None) -> str | None:
+    """'8000' / '8.000' / 'Rp8000' -> 'Rp8.000'. Teks bebas dipakai apa adanya (maks. 24 huruf)."""
+    s = str(price or "").strip()
+    if not s:
+        return None
+    if re.fullmatch(r"(?i)(rp\.?\s*)?[\d.,]+", s):
+        digits = re.sub(r"\D", "", s)
+        if digits:
+            return "Rp" + f"{int(digits):,}".replace(",", ".")
+    return s[:24]
+
+
 def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
     known = {c.clip_id: c for c in req.clips}
     clips: list[Clip] = []
@@ -233,11 +273,17 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
         end = float(raw.get("endSeconds", 0))
         if info.duration_seconds:
             end = min(end, info.duration_seconds)
+        end = min(end, start + MAX_SEGMENT_SECONDS)  # jaga ritme tetap cepat
         room = config.MAX_TOTAL_SECONDS - total
         end = min(end, start + room)
         if end - start < MIN_CLIP_SECONDS:
             continue
         transition = raw.get("transition")
+        if not clips:
+            transition = "cut"  # potongan pertama tidak punya potongan sebelumnya
+        elif transition not in TRANSITIONS:
+            transition = "cut"
+        effect = raw.get("effect")
         clips.append(
             Clip(
                 clip_id=info.clip_id,
@@ -245,16 +291,41 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
                 start_seconds=round(start, 2),
                 end_seconds=round(end, 2),
                 overlay_text=str(raw.get("overlayText") or "")[:60],
-                transition=transition if transition in TRANSITIONS else "fade",
+                transition=transition,
+                effect=effect if effect in EFFECTS else None,
             )
         )
         total += end - start
 
     if not clips:
         raise ValueError("Tidak ada potongan klip yang valid")
+
+    # Hook wajib ada. Kalau Gemini lupa, pakai nama menu.
+    if not clips[0].overlay_text.strip():
+        clips[0].overlay_text = req.product.product_name[:40]
+
+    # Lencana harga hanya dari input pemilik, tidak pernah dari tebakan Gemini.
+    badge = _format_price(req.product.price)
+    if badge:
+        clips[-1].badge = badge
+
+    _warn_if_script_mismatch(data.get("script"), total)
     return EditingConcept(
         clips=clips, music=Music(), total_duration_seconds=round(total, 2)
     )
+
+
+def _warn_if_script_mismatch(script, total: float) -> None:
+    """Naskah ideal sekitar 2,2-2,8 kata per detik video. Di luar itu, narasi tidak akan pas."""
+    words = len(str(script or "").split())
+    if total <= 0 or not words:
+        return
+    wps = words / total
+    msg = "Naskah %d kata untuk video %.1f detik (%.2f kata/detik, target 2,2-2,8)"
+    if wps < 2.0 or wps > 3.0:
+        log.warning(msg + ": tidak pas", words, total, wps)
+    else:
+        log.info(msg, words, total, wps)
 
 
 def _text_field(data: dict, key: str) -> str:

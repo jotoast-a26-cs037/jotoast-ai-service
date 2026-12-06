@@ -28,6 +28,8 @@ class ContentInput(CamelModel):
     platform: str
     video_style: str
     video_keys: list[str]
+    # Harga dari pemilik (opsional). Kalau diisi, jadi lencana harga di video.
+    price: str | None = None
 
 
 class ClipInfo(CamelModel):
@@ -49,7 +51,12 @@ class Clip(CamelModel):
     start_seconds: float
     end_seconds: float
     overlay_text: str = ""
+    # cut | fade | slide | flash
     transition: str = "fade"
+    # zoom_in | zoom_out | punch | pan | shake | none. Kosong = render memilih sendiri.
+    effect: str | None = None
+    # Lencana kecil, misalnya harga "Rp8.000". Kosong = tidak ada lencana.
+    badge: str | None = None
 
 
 class Music(CamelModel):
