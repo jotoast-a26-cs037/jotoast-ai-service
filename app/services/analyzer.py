@@ -26,7 +26,7 @@ from app.services.fallback import build_fallback_concept
 
 log = logging.getLogger("analyzer")
 
-PROMPT_VERSION = "v6"
+PROMPT_VERSION = "v7"
 TRANSITIONS = {"cut", "fade", "slide", "flash"}
 EFFECTS = {"zoom_in", "zoom_out", "punch", "pan", "shake", "none"}
 MIME_TYPES = {
@@ -88,10 +88,10 @@ Data promosi kali ini:
 {_durations_text(req)}
 
 Aturan:
-1. Pilih bagian terbaik dari tiap klip: yang paling menggugah selera dan relevan dengan produk di atas. HINDARI bagian yang buram, goyang, gelap, tertutup tangan atau plastik, atau hanya menampilkan sendok mengaduk tanpa makanan yang jelas. Utamakan close-up makanan yang jelas dan menggoda: renyah, saus dituang, uap panas, keju melar, hasil akhir yang rapi.
+1. Pilih bagian terbaik dari tiap klip: yang paling menggugah selera dan relevan dengan produk di atas. HINDARI bagian yang buram, goyang, gelap, tertutup tangan atau plastik, atau hanya menampilkan sendok mengaduk tanpa makanan yang jelas. Utamakan close-up makanan yang jelas dan menggoda: renyah, saus dituang, uap panas, keju melar, hasil akhir yang rapi. JANGAN memakai potongan yang hanya menampilkan nasi polos atau selada, dan maksimal satu potongan berisi adegan mengaduk. Pilih potongan dengan ayam krispi dan saus yang terlihat jelas, dan hindari potongan saat tangan atau plastik menutupi lensa.
 2. Hanya pakai clipId berikut: {ids}.
 3. startSeconds dan endSeconds dalam detik, sesuai durasi klip yang sebenarnya. Satu klip BOLEH dipotong beberapa kali (bagian yang berbeda, tidak saling tumpang tindih), dan potongan dari klip berbeda boleh berselang-seling.
-4. RITME CEPAT DAN BERVARIASI, jangan semua potongan sama panjang: potongan pertama (hook) 1,5 sampai 2 detik, potongan tengah 2 sampai 3 detik, lalu semakin cepat menjelang akhir (1,5 sampai 2 detik), dan potongan terakhir (ajakan) 2 sampai 3 detik. Minimal 1,5 detik, jangan lebih dari {MAX_SEGMENT_SECONDS:g} detik. Total durasi semua potongan antara {max(max_total - 8, 10):g} dan {max_total:g} detik, jadi biasanya {max(round(max_total / 3.5), 4)} sampai {max(round(max_total / 2.5), 6)} potongan.
+4. RITME CEPAT DAN BERVARIASI, jangan semua potongan sama panjang: potongan pertama (hook) 1,5 sampai 2 detik, potongan tengah 2 sampai 3 detik, lalu semakin cepat menjelang akhir (1,5 sampai 2 detik), dan potongan terakhir (ajakan) 2 sampai 3 detik. Minimal 1,5 detik, jangan lebih dari {MAX_SEGMENT_SECONDS:g} detik. WAJIB variasi: dilarang memakai durasi yang sama pada dua potongan berturut-turut, dan selisih durasi antar potongan yang bersebelahan minimal 0,4 detik. Contoh pola durasi: 1,6; 2,6; 1,8; 2,8; 1,5; 2,2; 2,6. Jangan membulatkan semua durasi ke 2,5 detik. Potongan pertama (hook) harus close-up makanan paling menggoda, tanpa sendok atau tangan di dalam bingkai. Total durasi semua potongan antara {max(max_total - 8, 10):g} dan {max_total:g} detik, jadi biasanya {max(round(max_total / 3.5), 4)} sampai {max(round(max_total / 2.5), 6)} potongan.
 5. HOOK: potongan PERTAMA harus momen paling menggugah di seluruh klip (keju melar atau meleleh, saus dituang, uap panas, suapan, close-up yang renyah), walaupun momen itu terjadi di bagian akhir klip. Potongan pertama wajib punya overlayText 2-5 kata yang bikin lapar atau penasaran, dan transition "cut".
 6. ALUR: hook -> proses memasak -> penyajian -> close-up hasil akhir. Potongan TERAKHIR berisi ajakan pendek di overlayText (contoh: "Mampir ke Jo Toast").
 7. overlayText: maksimal 5 kata, boleh kosong untuk beberapa potongan, jangan mengulang teks yang sama, jangan berisi harga. Buat singkat, punchy, dan menggugah (2 sampai 4 kata), pakai kata seruan atau kata kerja, misalnya Gurih Parah!, Krispi Banget!, atau Sikat Sekarang!. Tanpa emoji.
