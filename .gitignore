@@ -227,3 +227,7 @@ samples/
 .cache/
 
 models/classifier.joblib
+
+*.bak
+*.bak2
+patch_v*.py

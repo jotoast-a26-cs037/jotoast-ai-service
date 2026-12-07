@@ -26,7 +26,7 @@ from app.services.fallback import build_fallback_concept
 
 log = logging.getLogger("analyzer")
 
-PROMPT_VERSION = "v7"
+PROMPT_VERSION = "v10"
 TRANSITIONS = {"cut", "fade", "slide", "flash"}
 EFFECTS = {"zoom_in", "zoom_out", "punch", "pan", "shake", "none"}
 MIME_TYPES = {
@@ -42,6 +42,30 @@ MIN_CLIP_SECONDS = 1.0
 # Potongan yang lebih panjang dari ini dipangkas, supaya ritme video tetap cepat
 # walaupun Gemini mengusulkan potongan panjang.
 MAX_SEGMENT_SECONDS = float(os.getenv("MAX_SEGMENT_SECONDS", "5"))
+
+# Penjaga: ganti kata Inggris yang lolos dari Gemini pada teks overlay.
+_EN_ID = [
+    (r"super (\w+)", r"\1 Banget"),
+    (r"fresh from the pan", "Baru Digoreng"),
+    (r"golden crispy", "Renyah Banget"),
+    (r"must try", "Wajib Coba"),
+    (r"try it", "Coba Yuk"),
+    (r"crispy", "Renyah"),
+    (r"crunchy", "Renyah"),
+    (r"golden", "Keemasan"),
+    (r"fresh", "Segar"),
+    (r"cheesy", "Kejunya Melar"),
+    (r"yummy", "Enak"),
+    (r"delicious", "Lezat"),
+    (r"hot", "Panas"),
+]
+
+
+def _indo_overlay(text: str) -> str:
+    for pat, rep in _EN_ID:
+        text = re.sub(r"\b" + pat + r"\b", rep, text, flags=re.IGNORECASE)
+    return text
+
 
 JOTOAST_KONTEKS = """Tentang Jo Toast:
 - UMKM F&B dekat kampus (Jl. Raya Telang), pelanggan utama mahasiswa. Slogan: "Rasanya JO TOAST Banget di Mulut". Instagram @Jotoast.
@@ -93,7 +117,7 @@ Aturan:
 3. startSeconds dan endSeconds dalam detik, sesuai durasi klip yang sebenarnya. Satu klip BOLEH dipotong beberapa kali (bagian yang berbeda, tidak saling tumpang tindih), dan potongan dari klip berbeda boleh berselang-seling.
 4. RITME CEPAT DAN BERVARIASI, jangan semua potongan sama panjang: potongan pertama (hook) 1,5 sampai 2 detik, potongan tengah 2 sampai 3 detik, lalu semakin cepat menjelang akhir (1,5 sampai 2 detik), dan potongan terakhir (ajakan) 2 sampai 3 detik. Minimal 1,5 detik, jangan lebih dari {MAX_SEGMENT_SECONDS:g} detik. WAJIB variasi: dilarang memakai durasi yang sama pada dua potongan berturut-turut, dan selisih durasi antar potongan yang bersebelahan minimal 0,4 detik. Contoh pola durasi: 1,6; 2,6; 1,8; 2,8; 1,5; 2,2; 2,6. Jangan membulatkan semua durasi ke 2,5 detik. Potongan pertama (hook) harus close-up makanan paling menggoda, tanpa sendok atau tangan di dalam bingkai. Total durasi semua potongan antara {max(max_total - 8, 10):g} dan {max_total:g} detik, jadi biasanya {max(round(max_total / 3.5), 4)} sampai {max(round(max_total / 2.5), 6)} potongan.
 5. HOOK: potongan PERTAMA harus momen paling menggugah di seluruh klip (keju melar atau meleleh, saus dituang, uap panas, suapan, close-up yang renyah), walaupun momen itu terjadi di bagian akhir klip. Potongan pertama wajib punya overlayText 2-5 kata yang bikin lapar atau penasaran, dan transition "cut".
-6. ALUR: hook -> proses memasak -> penyajian -> close-up hasil akhir. Potongan TERAKHIR berisi ajakan pendek di overlayText (contoh: "Mampir ke Jo Toast").
+6. ALUR: hook -> proses memasak -> penyajian -> close-up hasil akhir. Potongan TERAKHIR berisi ajakan pendek di overlayText (contoh: "Mampir Yuk!", singkat, maksimal 3 kata).
 7. overlayText: maksimal 5 kata, boleh kosong untuk beberapa potongan, jangan mengulang teks yang sama, jangan berisi harga. Buat singkat, punchy, dan menggugah (2 sampai 4 kata), pakai kata seruan atau kata kerja, misalnya Gurih Parah!, Krispi Banget!, atau Sikat Sekarang!. Tanpa emoji.
 8. effect (gerak kamera) salah satu dari: "zoom_in", "zoom_out", "punch", "pan", "shake", "none". Pakai "punch" untuk hook dan close-up, "zoom_in" untuk proses memasak, "pan" untuk adegan lebar, "zoom_out" untuk penyajian. "shake" maksimal satu kali. Potongan berurutan jangan memakai effect yang sama.
 9. transition (cara potongan itu MASUK) salah satu dari: "cut", "slide", "flash", "fade". Potongan pertama selalu "cut". Pakai "slide" saat pindah adegan atau pindah klip, "flash" untuk momen penekanan (maksimal 2 kali), "fade" jarang saja, sisanya "cut".
@@ -101,6 +125,14 @@ Aturan:
 11. caption: caption {p.platform} dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
 12. {price_rule}
 13. Jangan menyebut nama kampus, tempat, atau merek yang tidak ada di data di atas.
+
+ATURAN TAMBAHAN (v8):
+- Pilih HANYA adegan makanan jadi yang tampak jelas, tajam, dan dekat (close-up). Hindari adegan mengaduk, menggoreng, tangan yang menutupi makanan, plastik, wadah kosong, atau gambar buram dan goyang.
+- Jika sebuah bagian video terlihat buram atau goyang, jangan dipilih.
+- Semua overlayText WAJIB berbahasa Indonesia santai dan singkat. Dilarang memakai bahasa Inggris, termasuk satu kata saja. Contoh yang DILARANG: Golden, Crispy, Crunchy, Fresh, Hot, Cheesy, Yummy, Delicious, Try it, Must try. Gunakan padanannya: Renyah, Segar, Panas, Kejunya Melar, Enak, Lezat, Coba Yuk, Wajib Coba.
+- ADEGAN BERBEDA: setiap potongan WAJIB dari adegan dan posisi kamera yang berbeda. Dilarang mengambil dua potongan dari adegan yang sama walaupun waktunya berbeda. Kalau bahan video terbatas, lebih baik potongannya sedikit (minimal 3) daripada mengulang adegan.
+- Maksimal SATU potongan yang menampilkan jepitan, tangan, atau saringan penggorengan. Utamakan close-up makanan jadi yang tajam dan stabil, lalu proses yang jelas dan tidak goyang.
+- Variasikan sticker antar klip, jangan semuanya sama.
 
 Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis (ini hanya contoh bentuk, isi sesuai videonya):
 {{
@@ -290,7 +322,7 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
                 source_key=info.file_key,  # dari request, bukan dari Gemini
                 start_seconds=round(start, 2),
                 end_seconds=round(end, 2),
-                overlay_text=str(raw.get("overlayText") or "")[:60],
+                overlay_text=_indo_overlay(str(raw.get("overlayText") or ""))[:60],
                 transition=transition,
                 effect=effect if effect in EFFECTS else None,
             )
