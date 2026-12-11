@@ -27,6 +27,8 @@ Pemilik Jotoast (UMKM F&B di sekitar kampus) kesulitan membuat konten Instagram 
 
 Catatan: data sintetis **tidak pernah dipakai sebagai data uji**. Skor model dihitung hanya pada caption asli.
 
+> **File percobaan awal vs model akhir:** `data/seed_train.csv` (7 kelas, 84 contoh) dan `scripts/train_classifier.py` adalah percobaan awal dan **tidak dipakai model akhir**. Model akhir dilatih oleh `scripts/train_real.py` dengan `data/seed_train_v2_4kelas.csv` (60 contoh sintetis, 4 kelas × 15) dan dievaluasi pada 38 caption asli di `data/caption_asli_berlabel.csv`.
+
 ## 4. Preprocessing
 
 Dilakukan di `scripts/train_classifier.py` dan `scripts/train_real.py`:
@@ -77,6 +79,8 @@ Data sintetis pada pelatihan: 60 contoh (tidak dipakai sebagai data uji).
 
 Catatan: Jumlah data asli kecil, skor tidak stabil antar pembagian data.
 <!-- METRIK:SELESAI -->
+
+Catatan: tabel "Hasil per kelas" berasal dari satu putaran validasi silang, sehingga rata-ratanya (0,841) lebih tinggi dari F1-macro rata-rata 25 putaran (0,804). Gunakan 0,804 sebagai angka utama.
 
 ## 6. Pengaruh augmentasi data sintetis
 

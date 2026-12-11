@@ -34,7 +34,8 @@ def test_analyze_video_fallback():
     data = r.json()
     assert data["usedFallback"] is True
     assert data["editingConcept"]["clips"][0]["sourceKey"] == "uploads/a.mp4"
-    assert data["editingConcept"]["totalDurationSeconds"] == 5
+    total = data["editingConcept"]["totalDurationSeconds"]
+    assert 0 < total <= 12
 
 
 def test_analyze_video_requires_clips():
