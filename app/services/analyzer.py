@@ -26,7 +26,7 @@ from app.services.fallback import build_fallback_concept
 
 log = logging.getLogger("analyzer")
 
-PROMPT_VERSION = "v10"
+PROMPT_VERSION = "v13"
 TRANSITIONS = {"cut", "fade", "slide", "flash"}
 EFFECTS = {"zoom_in", "zoom_out", "punch", "pan", "shake", "none"}
 MIME_TYPES = {
@@ -42,6 +42,9 @@ MIN_CLIP_SECONDS = 1.0
 # Potongan yang lebih panjang dari ini dipangkas, supaya ritme video tetap cepat
 # walaupun Gemini mengusulkan potongan panjang.
 MAX_SEGMENT_SECONDS = float(os.getenv("MAX_SEGMENT_SECONDS", "5"))
+# Kalau total potongan dari Gemini lebih pendek dari ini, potongan diperpanjang otomatis
+# (selama masih ada footage). Isi 0 untuk mematikan.
+MIN_TOTAL_SECONDS = float(os.getenv("MIN_TOTAL_SECONDS", "18"))
 
 # Penjaga: ganti kata Inggris yang lolos dari Gemini pada teks overlay.
 _EN_ID = [
@@ -84,6 +87,40 @@ def _durations_text(req: AnalyzeRequest) -> str:
     return ("Durasi klip: " + "; ".join(known) + ".") if known else ""
 
 
+GOAL_CTA = {"wa": "Pesan via WA!", "visit": "Mampir Yuk!", "try": "Cobain Yuk!"}
+
+
+def _goal_kind(goal: str) -> str:
+    """Tujuan promosi (teks bebas atau nilai dari form) -> wa | visit | try."""
+    g = (goal or "").lower()
+    if re.search(r"\bwa\b|whatsapp|online|pesan", g):
+        return "wa"
+    if re.search(r"datang|mampir|toko|kunjung", g):
+        return "visit"
+    return "try"
+
+
+def _goal_rules(goal: str) -> str:
+    """Aturan khusus per tujuan promosi: mengubah ajakan di potongan akhir, naskah, dan caption."""
+    kind = _goal_kind(goal)
+    cta = GOAL_CTA[kind]
+    if kind == "wa":
+        kalimat = "ajakan memesan lewat WhatsApp"
+        caption = "ajakan memesan lewat WhatsApp (jangan menulis nomor, nomor sudah ada di kartu penutup video)"
+    elif kind == "visit":
+        kalimat = "ajakan datang langsung ke toko Jo Toast"
+        caption = "ajakan mampir ke toko (alamat hanya boleh disebut kalau tertulis di konteks Jo Toast di atas)"
+    else:
+        kalimat = "ajakan mencoba menu ini"
+        caption = "ajakan mencoba menu ini, boleh memakai hashtag #menubaru"
+    return (
+        "TUJUAN PROMOSI (v12), ikuti persis:\n"
+        f'- overlayText potongan TERAKHIR wajib "{cta}".\n'
+        f"- Kalimat terakhir script wajib berupa {kalimat}.\n"
+        f"- Caption wajib memuat {caption}."
+    )
+
+
 def _build_prompt(req: AnalyzeRequest) -> str:
     p = req.product
     ids = ", ".join(f'"{c.clip_id}"' for c in req.clips)
@@ -105,8 +142,6 @@ Data promosi kali ini:
 - Produk/menu: {p.product_name}
 - Deskripsi: {p.description}
 - Tujuan promosi: {p.promo_goal}
-- Jenis konten: {p.content_type}
-- Platform: {p.platform}
 - Gaya video: {p.video_style}{extra}
 
 {_durations_text(req)}
@@ -122,23 +157,26 @@ Aturan:
 8. effect (gerak kamera) salah satu dari: "zoom_in", "zoom_out", "punch", "pan", "shake", "none". Pakai "punch" untuk hook dan close-up, "zoom_in" untuk proses memasak, "pan" untuk adegan lebar, "zoom_out" untuk penyajian. "shake" maksimal satu kali. Potongan berurutan jangan memakai effect yang sama.
 9. transition (cara potongan itu MASUK) salah satu dari: "cut", "slide", "flash", "fade". Potongan pertama selalu "cut". Pakai "slide" saat pindah adegan atau pindah klip, "flash" untuk momen penekanan (maksimal 2 kali), "fade" jarang saja, sisanya "cut".
 10. script: naskah bahasa Indonesia yang santai, akrab, ceria, dan penuh semangat untuk mahasiswa, seperti teman yang heboh merekomendasikan makanan enak. Pakai kalimat pendek (maksimal 10 kata per kalimat), sesekali seruan, dan buka dengan satu pertanyaan atau pernyataan yang bikin penasaran. Sesuaikan dengan gaya video. PANJANG NASKAH HARUS PAS dengan video: hitung dulu total durasi semua potongan (T detik), lalu tulis script sekitar T x 2,5 kata (kira-kira 55 kata untuk 22 detik, 65 kata untuk 26 detik, 75 kata untuk 30 detik). Jangan kurang dari 2,2 dan jangan lebih dari 2,8 kata per detik. Kalimat pertama adalah hook yang selaras dengan potongan pertama. Hanya sebut hal yang terlihat di video atau tertulis di deskripsi. Jangan mengarang bahan, promo, atau klaim lain.
-11. caption: caption {p.platform} dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
+11. caption: satu caption untuk Instagram Reels dan TikTok sekaligus, dalam bahasa Indonesia, boleh memakai slogan Jo Toast, diakhiri 3-5 hashtag (contoh: #jotoast plus hashtag yang cocok dengan menu).
 12. {price_rule}
 13. Jangan menyebut nama kampus, tempat, atau merek yang tidak ada di data di atas.
+
+{_goal_rules(p.promo_goal)}
 
 ATURAN TAMBAHAN (v8):
 - Pilih HANYA adegan makanan jadi yang tampak jelas, tajam, dan dekat (close-up). Hindari adegan mengaduk, menggoreng, tangan yang menutupi makanan, plastik, wadah kosong, atau gambar buram dan goyang.
 - Jika sebuah bagian video terlihat buram atau goyang, jangan dipilih.
 - Semua overlayText WAJIB berbahasa Indonesia santai dan singkat. Dilarang memakai bahasa Inggris, termasuk satu kata saja. Contoh yang DILARANG: Golden, Crispy, Crunchy, Fresh, Hot, Cheesy, Yummy, Delicious, Try it, Must try. Gunakan padanannya: Renyah, Segar, Panas, Kejunya Melar, Enak, Lezat, Coba Yuk, Wajib Coba.
-- ADEGAN BERBEDA: setiap potongan WAJIB dari adegan dan posisi kamera yang berbeda. Dilarang mengambil dua potongan dari adegan yang sama walaupun waktunya berbeda. Kalau bahan video terbatas, lebih baik potongannya sedikit (minimal 3) daripada mengulang adegan.
+- ADEGAN BERBEDA: setiap potongan WAJIB dari adegan dan posisi kamera yang berbeda. Dilarang mengambil dua potongan dari adegan yang sama walaupun waktunya berbeda. Kalau bahan video terbatas, tetap ambil adegan berbeda sebanyak mungkin (target minimal 5 potongan), dan beri 3 sampai 5 detik untuk adegan yang paling bagus supaya total durasi tercapai. Jangan berhenti di 3 atau 4 potongan pendek.
 - Maksimal SATU potongan yang menampilkan jepitan, tangan, atau saringan penggorengan. Utamakan close-up makanan jadi yang tajam dan stabil, lalu proses yang jelas dan tidak goyang.
-- Variasikan sticker antar klip, jangan semuanya sama.
+- STIKER (v13): setiap potongan boleh punya field "sticker", label pendek yang lucu dan ceria (1 sampai 2 kata, huruf besar, maksimal 12 huruf, tanpa emoji), misalnya "ENAK!", "KRISPI!", "GURIH!", "SIKAT!", "NAGIH!", "PEDES!". Isi stiker untuk sekitar separuh potongan dan kosongkan sisanya (""). Jangan mengulang stiker yang sama, dan jangan memakai kata yang sama dengan overlayText potongan itu.
+- overlayText dan sticker tidak boleh sama dengan potongan lain di video yang sama.
 
 Balas HANYA dengan JSON valid tanpa teks lain, dengan bentuk persis (ini hanya contoh bentuk, isi sesuai videonya):
 {{
   "clips": [
-    {{"clipId": "...", "startSeconds": 6, "endSeconds": 9, "overlayText": "Kejunya Melar Banget!", "transition": "cut", "effect": "punch"}},
-    {{"clipId": "...", "startSeconds": 0, "endSeconds": 3, "overlayText": "", "transition": "slide", "effect": "zoom_in"}}
+    {{"clipId": "...", "startSeconds": 6, "endSeconds": 9, "overlayText": "Kejunya Melar Banget!", "sticker": "MELAR!", "transition": "cut", "effect": "punch"}},
+    {{"clipId": "...", "startSeconds": 0, "endSeconds": 3, "overlayText": "", "sticker": "", "transition": "slide", "effect": "zoom_in"}}
   ],
   "script": "...",
   "caption": "..."
@@ -292,10 +330,35 @@ def _format_price(price: str | None) -> str | None:
     return s[:24]
 
 
+def _norm(text: str) -> str:
+    return re.sub(r"[^\w ]", "", str(text or "").lower()).strip()
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", str(text or "").lower()))
+
+
+def _clean_sticker(value) -> str | None:
+    """Stiker: huruf besar, tanpa emoji, kata Inggris diganti, maksimal 12 huruf. Kosong = None."""
+    s = re.sub(r"[^\w!? ]", "", str(value or "")).strip()
+    s = _indo_overlay(s).upper()
+    if len(s) > 12:
+        # potong per kata, jangan di tengah kata
+        words, out = s.split(), ""
+        for w in words:
+            if len((out + " " + w).strip()) > 12:
+                break
+            out = (out + " " + w).strip()
+        s = out
+    return s.strip() or None
+
+
 def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
     known = {c.clip_id: c for c in req.clips}
     clips: list[Clip] = []
     total = 0.0
+    seen_text: set[str] = set()
+    seen_sticker: set[str] = set()
 
     for raw in data.get("clips", []):
         info = known.get(raw.get("clipId"))
@@ -316,15 +379,32 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
         elif transition not in TRANSITIONS:
             transition = "cut"
         effect = raw.get("effect")
+
+        # Pengaman teks berulang: teks yang sudah dipakai potongan lain dikosongkan.
+        overlay = _indo_overlay(str(raw.get("overlayText") or ""))[:60]
+        key = _norm(overlay)
+        if key and key in seen_text:
+            overlay = ""
+        elif key:
+            seen_text.add(key)
+
+        # Stiker dari Gemini (dulu terbuang di sini). Dibuang kalau berulang atau sama dengan teks utama.
+        sticker = _clean_sticker(raw.get("sticker"))
+        if sticker and (_norm(sticker) in seen_sticker or _words(sticker) <= _words(overlay)):
+            sticker = None
+        if sticker:
+            seen_sticker.add(_norm(sticker))
+
         clips.append(
             Clip(
                 clip_id=info.clip_id,
                 source_key=info.file_key,  # dari request, bukan dari Gemini
                 start_seconds=round(start, 2),
                 end_seconds=round(end, 2),
-                overlay_text=_indo_overlay(str(raw.get("overlayText") or ""))[:60],
+                overlay_text=overlay,
                 transition=transition,
                 effect=effect if effect in EFFECTS else None,
+                sticker=sticker,
             )
         )
         total += end - start
@@ -332,9 +412,24 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
     if not clips:
         raise ValueError("Tidak ada potongan klip yang valid")
 
+    # Jaring pengaman durasi: Gemini kadang memberi potongan terlalu sedikit/pendek.
+    log.warning(
+        "[durasi] Gemini: %.1f dtk dalam %d potongan; klip berdurasi diketahui %d/%d; "
+        "MIN_TOTAL=%.0f MAX_TOTAL=%.0f",
+        total, len(clips), sum(1 for c in known.values() if c.duration_seconds), len(known),
+        MIN_TOTAL_SECONDS, config.MAX_TOTAL_SECONDS,
+    )
+    total = _extend_short(clips, known, total)
+    log.warning("[durasi] setelah pengaman: %.1f dtk", total)
+
     # Hook wajib ada. Kalau Gemini lupa, pakai nama menu.
     if not clips[0].overlay_text.strip():
         clips[0].overlay_text = req.product.product_name[:40]
+
+    # Potongan terakhir wajib berisi ajakan sesuai tujuan promosi. Kartu penutup di video
+    # juga membaca teks ini untuk menentukan tombolnya, jadi tidak boleh melenceng.
+    if len(clips) >= 2:
+        clips[-1].overlay_text = GOAL_CTA[_goal_kind(req.product.promo_goal)]
 
     # Lencana harga hanya dari input pemilik, tidak pernah dari tebakan Gemini.
     badge = _format_price(req.product.price)
@@ -345,6 +440,53 @@ def _to_concept(data: dict, req: AnalyzeRequest) -> EditingConcept:
     return EditingConcept(
         clips=clips, music=Music(), total_duration_seconds=round(total, 2)
     )
+
+
+def _extend_short(clips: list[Clip], known: dict, total: float) -> float:
+    """Perpanjang potongan (ke arah akhir) kalau total di bawah MIN_TOTAL_SECONDS.
+
+    Aturan: tidak melewati durasi klip asli, tidak menabrak potongan lain dari klip yang sama,
+    tidak melebihi MAX_SEGMENT_SECONDS per potongan, dan total tidak melebihi MAX_TOTAL_SECONDS.
+    Diperpanjang 1 detik per putaran supaya penambahannya merata antar potongan.
+    """
+    target = min(MIN_TOTAL_SECONDS, config.MAX_TOTAL_SECONDS)
+    if MIN_TOTAL_SECONDS <= 0 or total >= target:
+        return total
+    before = total
+    for _ in range(8):
+        grew = False
+        # hook (potongan pertama) diperpanjang paling akhir, supaya pembukanya tetap singkat
+        for i in [*range(1, len(clips)), 0]:
+            c = clips[i]
+            if total >= target - 0.05:
+                break
+            limit = known[c.clip_id].duration_seconds
+            if not limit:
+                if i == 0 and _ == 0:
+                    log.warning("[durasi] durasi klip %s tidak diketahui, potongan tidak diperpanjang", c.clip_id)
+                continue  # durasi klip tidak diketahui: tidak berani memperpanjang
+            ceilings = [limit] + [
+                o.start_seconds
+                for j, o in enumerate(clips)
+                if j != i and o.clip_id == c.clip_id and o.start_seconds >= c.end_seconds - 1e-6
+            ]
+            grow = min(
+                1.0,
+                MAX_SEGMENT_SECONDS - (c.end_seconds - c.start_seconds),
+                min(ceilings) - c.end_seconds,
+                target - total,
+            )
+            if grow >= 0.2:
+                c.end_seconds = round(c.end_seconds + grow, 2)
+                total += grow
+                grew = True
+        if not grew:
+            break
+    if total > before:
+        log.info("Total potongan %.1f detik terlalu pendek, diperpanjang jadi %.1f detik", before, total)
+    if total < target - 0.5:
+        log.warning("Footage terbatas: total potongan hanya %.1f detik (target %.0f)", total, target)
+    return total
 
 
 def _warn_if_script_mismatch(script, total: float) -> None:

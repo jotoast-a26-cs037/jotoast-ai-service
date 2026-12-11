@@ -57,6 +57,8 @@ class Clip(CamelModel):
     effect: str | None = None
     # Lencana kecil, misalnya harga "Rp8.000". Kosong = tidak ada lencana.
     badge: str | None = None
+    # Stiker pendek di sisi layar, misalnya "ENAK!". Kosong = render memilih sendiri.
+    sticker: str | None = None
 
 
 class Music(CamelModel):
