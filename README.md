@@ -20,12 +20,14 @@ Pemilik Jotoast (UMKM F&B di sekitar kampus) kesulitan membuat konten Instagram 
 
 | Data | Jenis | Sumber | Fungsi |
 |---|---|---|---|
-| `data/caption_asli_berlabel.csv` | Primer (UMKM) | Caption asli akun TikTok Jotoast yang dilabeli tim | Evaluasi model dan data latih. **Satu-satunya data uji** |
+| `data/caption_asli_berlabel.csv` | Primer (UMKM) | 38 caption asli Jotoast: 36 dari Instagram dan 2 dari TikTok. Disalin manual oleh tim dari postingan akun Jotoast; kolom `source` mencatat asalnya. Dilabeli manual oleh Erlangga, Rahma, dan Titi | Evaluasi model dan data latih. **Satu-satunya data uji** |
 | `data/seed_train.csv` | Sintetis | Dibuat tim berdasarkan menu Jotoast, dibantu AI (`scripts/buat_seed.py`) | Latih model versi awal |
 | `data/seed_train_v2_4kelas.csv` | Sintetis | Dibuat tim berdasarkan menu Jotoast, dibantu AI, disederhanakan menjadi 4 kelas | Tambahan data latih pada `train_real.py` |
 | `data/caption_asli.csv` | - | Berkas kosong (hanya header), tidak dipakai | - |
 
 Catatan: data sintetis **tidak pernah dipakai sebagai data uji**. Skor model dihitung hanya pada caption asli.
+
+Label empat kelas (`menu_produk`, `promo`, `info_operasional`, `momen_ajakan`) diberikan manual oleh Erlangga, Rahma, dan Titi. Jumlah caption per sumber dapat dilihat dari kolom `source`.
 
 > **File percobaan awal vs model akhir:** `data/seed_train.csv` (7 kelas, 84 contoh) dan `scripts/train_classifier.py` adalah percobaan awal dan **tidak dipakai model akhir**. Model akhir dilatih oleh `scripts/train_real.py` dengan `data/seed_train_v2_4kelas.csv` (60 contoh sintetis, 4 kelas × 15) dan dievaluasi pada 38 caption asli di `data/caption_asli_berlabel.csv`.
 
@@ -134,7 +136,8 @@ tests/             tes endpoint dan classifier
 
 ## 11. Keterbatasan
 
-- Caption asli jumlahnya kecil, sehingga skor tidak stabil antar pembagian data. Skor jangan dibaca sebagai performa pasti pada seluruh konten Jotoast.
+- Caption asli jumlahnya kecil (38), sehingga skor tidak stabil antar pembagian data. Skor jangan dibaca sebagai performa pasti pada seluruh konten Jotoast.
+- Sebagian besar caption asli berasal dari Instagram (36 dari 38); caption TikTok hanya 2, jadi model belum teruji pada gaya caption TikTok.
 - Data sintetis dibuat tim dan tidak mewakili caption sebenarnya.
 - Model open-source generatif (mis. lewat Ollama) belum dikerjakan; Gemini menjadi jalur utama.
 
